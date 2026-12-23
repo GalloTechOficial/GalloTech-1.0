@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e3a5f" />
+  <title>GalloGen Control — Gestión de Criadero y Consanguinidad</title>
+  <style>
+    :root {
+      --brand: #1e3a5f;
+      --brand-dark: #172e4c;
+      --brand-light: #f0f5fa;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --line: #cbd5e1;
+      --line-soft: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --ok: #065f46;
+      --ok-bg: #d1fae5;
+      --ok-border: #a7f3d0;
+      --warn: #92400e;
+      --warn-bg: #fef3c7;
+      --warn-border: #fde68a;
+      --bad: #991b1b;
+      --bad-bg: #fee2e2;
+      --bad-border: #fecaca;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--brand);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.15);
+    }
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand-block { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo-box {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: rgba(255,255,255,0.16);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; flex-shrink: 0;
+    }
+    .brand-title { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.15; }
+    .brand-sub { margin: 2px 0 0; font-size: 11px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .header-actions { display: flex; gap: 8px; flex-shrink: 0; }
+    button, .btn {
+      border: 0; border-radius: 10px; padding: 9px 12px;
+      font-weight: 600; font-size: 13px; cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.97); }
+    .btn-ok { background: #10b981; color: #052e16; }
+    .btn-warn { background: #fbbf24; color: #1c1917; }
+    .btn-main { background: var(--brand); color: #fff; }
+    .btn-main:hover { background: var(--brand-dark); }
+    .btn-soft { background: #e2e8f0; color: #0f172a; }
+    .btn-light { background: var(--brand-light); color: var(--brand); }
+    .btn-danger { background: #fee2e2; color: #991b1b; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+    nav {
+      background: #fff;
+      border-bottom: 1px solid var(--line-soft);
+    }
+    .nav-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 8px 12px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav-inner::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      white-space: nowrap;
+      background: #f1f5f9;
+      color: #475569;
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: var(--brand);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(30, 58, 95, 0.25);
+    }
+
+    main {
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px 16px 32px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .hidden { display: none !important; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line-soft);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+    }
+    .hero {
+      background: linear-gradient(135deg, var(--brand-dark), var(--brand));
+      color: #fff;
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .hero h2 { margin: 0 0 6px; font-size: 20px; }
+    .hero p { margin: 0; font-size: 13px; color: #e2e8f0; max-width: 560px; line-height: 1.45; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 12px; }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; margin: 0; }
+    .kpi-val { font-size: 28px; font-weight: 800; color: var(--brand-dark); margin: 4px 0 2px; }
+    .kpi-sub { font-size: 11px; color: #94a3b8; margin: 0; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid var(--brand);
+      outline-offset: 0;
+      border-color: var(--brand);
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .section-head h2 { margin: 0; font-size: 19px; }
+    .section-head p { margin: 3px 0 0; font-size: 13px; color: var(--muted); }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .b-ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-border); }
+    .b-warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-border); }
+    .b-bad { background: var(--bad-bg); color: var(--bad); border-color: var(--bad-border); }
+    .b-gray { background: #f1f5f9; color: #334155; border-color: #e2e8f0; }
+
+    .list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--line-soft);
+      font-size: 13px;
+    }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line-soft); border-radius: 14px; background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { background: #f1f5f9; color: #334155; font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; padding: 10px 12px; text-align: left; }
+    td { padding: 10px 12px; border-top: 1px solid var(--line-soft); vertical-align: top; }
+    tr.alert-row { background: #fef2f2; }
+
+    .modal {
+      position: fixed; inset: 0;
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(2px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; z-index: 50;
+    }
+    .modal-box {
+      background: #fff; border-radius: 16px;
+      max-width: 580px; width: 100%;
+      max-height: 90vh; overflow-y: auto;
+      padding: 18px;
+      box-shadow: 0 20px 40px rgba(15,23,42,0.28);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .modal-head h3 { margin: 0; font-size: 17px; }
+    .close-btn { background: #f1f5f9; color: #475569; padding: 6px 10px; border-radius: 8px; font-size: 15px; }
+
+    .big-score { font-size: 38px; font-weight: 800; line-height: 1.05; margin: 4px 0; }
+    .score-ok { color: #059669; }
+    .score-warn { color: #d97706; }
+    .score-bad { color: #dc2626; }
+
+    .toast {
+      position: fixed; right: 16px; bottom: 16px; z-index: 60;
+      background: #0f172a; color: #fff;
+      padding: 11px 15px; border-radius: 12px;
+      font-size: 13px; font-weight: 500;
+      box-shadow: 0 10px 25px rgba(15,23,42,0.25);
+    }
+    footer {
+      border-top: 1px solid var(--line-soft);
+      background: #fff;
+      padding: 12px 16px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .footer-inner {
+      max-width: 1120px; margin: 0 auto;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .link-btn { background: none; padding: 0; font-size: 12px; text-decoration: underline; color: var(--brand); }
+    .link-danger { color: #dc2626; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand-block">
+        <div class="logo-box">🐓</div>
+        <div style="min-width:0;">
+          <h1 class="brand-title">GalloGen Control</h1>
+          <p class="brand-sub">Gestión de Criadero • Sensor NFC/RFID • Respaldo JSON</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-ok" onclick="openBackupModal()">💾 Respaldo</button>
+        <button class="btn-warn" onclick="openScanModal()">📡 Sensor</button>
+      </div>
+    </div>
+    <nav>
+      <div class="nav-inner">
+        <button class="tab-btn active" data-tab="inicio" onclick="switchTab('inicio')">🏠 Inicio</button>
+        <button class="tab-btn" data-tab="padron" onclick="switchTab('padron')">🐓 Padrón de Aves</button>
+        <button class="tab-btn" data-tab="simulador" onclick="switchTab('simulador')">🧬 Simulador de Cruce</button>
+        <button class="tab-btn" data-tab="libreta" onclick="switchTab('libreta')">🥚 Libreta 4 Números</button>
+        <button class="tab-btn" data-tab="evaluaciones" onclick="switchTab('evaluaciones')">📋 Evaluaciones</button>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <!-- PESTAÑA 1: INICIO -->
+    <section id="view-inicio" style="display:flex;flex-direction:column;gap:16px;">
+      <div class="hero">
+        <div>
+          <h2>Panel de Control del Criadero</h2>
+          <p>
+            Simulador de cruces en escala positiva (<strong>100%</strong> = cruce abierto recomendado), autorrelleno automático de padres desde la Libreta de 4 Números y respaldo JSON local en tu teléfono.
+          </p>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button style="background:#fff;color:var(--brand-dark);" onclick="switchTab('simulador')">🧬 Simular Cruce</button>
+          <button class="btn-ok" onclick="exportBackupJSON()">⬇️ Descargar Respaldo</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="kpi-container"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-head" style="margin-bottom:12px;">
+            <h3 style="margin:0;font-size:15px;">Planeaciones de Cruce Guardadas</h3>
+            <button class="link-btn" onclick="switchTab('simulador')">Nuevo cruce →</button>
+          </div>
+          <div id="inicio-cruces-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+        <div class="card">
+          <div class="section-head" style="margin-bottom:12px;">
+            <h3 style="margin:0;font-size:15px;">Alertas de la Libreta (4 Números)</h3>
+            <button class="link-btn" onclick="switchTab('libreta')">Ver libreta →</button>
+          </div>
+          <div id="inicio-alertas-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 2: PADRÓN -->
+    <section id="view-padron" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="section-head">
+        <div>
+          <h2>Padrón de Aves</h2>
+          <p>Gestiona padrotes, gallinas y crías vinculadas a su sensor NFC/RFID.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-warn" onclick="openScanModal()">📡 Leer Sensor</button>
+          <button class="btn-main" onclick="openAveModal()">+ Agregar Ave</button>
+        </div>
+      </div>
+
+      <div class="card form-grid">
+        <div>
+          <label>Buscar</label>
+          <input id="filter-search" type="text" oninput="renderPadron()" placeholder="Nombre, anillo o sensor..." />
+        </div>
+        <div>
+          <label>Sexo</label>
+          <select id="filter-sexo" onchange="renderPadron()">
+            <option value="">Todos</option>
+            <option value="M">Machos (Gallos / Pollos)</option>
+            <option value="H">Hembras (Gallinas / Pollas)</option>
+          </select>
+        </div>
+        <div>
+          <label>Línea</label>
+          <select id="filter-linea" onchange="renderPadron()">
+            <option value="">Todas las líneas</option>
+          </select>
+        </div>
+        <div>
+          <label>Estado</label>
+          <select id="filter-estado" onchange="renderPadron()">
+            <option value="">Todos</option>
+            <option value="Activo">Activo / En cría</option>
+            <option value="En levante">En levante</option>
+            <option value="Retirado">Retirado</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="padron-grid" class="grid-3"></div>
+    </section>
+
+    <!-- PESTAÑA 3: SIMULADOR -->
+    <section id="view-simulador" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="section-head">
+        <div>
+          <h2>Simulador de Cruce y Recomendación Genética</h2>
+          <p>La recomendación parte de <strong>100% en verde</strong> (sin parentesco registrado) y desciende según la consanguinidad <em>F</em>.</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+          <h3 style="margin:0;font-size:14px;text-transform:uppercase;color:#475569;">1. Selecciona la Pareja</h3>
+          <div>
+            <label>Gallo (Semental)</label>
+            <div style="display:flex;gap:8px;">
+              <select id="sim-gallo" onchange="calcularSimulacion()" style="flex:1;"></select>
+              <button class="btn-warn" onclick="openScanModal('sim-gallo')" title="Escanear gallo">📡</button>
+            </div>
+          </div>
+          <div>
+            <label>Gallina (Reproductora)</label>
+            <div style="display:flex;gap:8px;">
+              <select id="sim-gallina" onchange="calcularSimulacion()" style="flex:1;"></select>
+              <button class="btn-warn" onclick="openScanModal('sim-gallina')" title="Escanear gallina">📡</button>
+            </div>
+          </div>
+          <div>
+            <label>Objetivo / Notas</label>
+            <input id="sim-objetivo" type="text" placeholder="Ej. Alcance e inteligencia sin cerrar la línea..." />
+          </div>
+          <button class="btn-main" onclick="guardarPlaneacionCruce()">Guardar Planeación de Cruce</button>
+
+          <div style="border-top:1px solid var(--line-soft);padding-top:10px;">
+            <p style="margin:0 0 6px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;">Pruebas rápidas:</p>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button class="badge b-ok" style="cursor:pointer;" onclick="setQuickPair('A05','A04')">Abierto (100% Rec.)</button>
+              <button class="badge b-warn" style="cursor:pointer;" onclick="setQuickPair('A03','A06')">Medios Herm. (87.5% Rec.)</button>
+              <button class="badge b-bad" style="cursor:pointer;" onclick="setQuickPair('A01','A04')">Padre × Hija (75% Rec.)</button>
+              <button class="badge b-bad" style="cursor:pointer;" onclick="setQuickPair('A03','A04')">Hermanos (75% Rec.)</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div id="sim-resultado-card" class="card"></div>
+          <div class="card">
+            <h3 style="margin:0 0 10px;font-size:14px;">Cruces Planeados Guardados</h3>
+            <div id="sim-planeaciones-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 4: LIBRETA 4 NÚMEROS -->
+    <section id="view-libreta" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="section-head">
+        <div>
+          <h2>Libreta Digital de los 4 Números</h2>
+          <p>Registra cada camada. Usa el botón <strong>+ Cría</strong> para abrir el alta con padre, madre, línea y fecha ya autorrellenados.</p>
+        </div>
+      </div>
+
+      <form onsubmit="agregarRegistroLibreta(event)" class="card" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="form-grid">
+          <div><label>Gallo</label><select id="lib-gallo" required></select></div>
+          <div><label>Gallina</label><select id="lib-gallina" required></select></div>
+          <div><label>Fecha puesta / carga</label><input id="lib-fecha" type="date" required /></div>
+          <div><label>1. Huevos Puestos</label><input id="lib-puestos" type="number" min="1" max="100" required value="10" /></div>
+          <div><label>2. Huevos Fértiles</label><input id="lib-fertiles" type="number" min="0" max="100" required value="9" /></div>
+          <div><label>3. Pollos Nacidos</label><input id="lib-nacidos" type="number" min="0" max="100" required value="8" /></div>
+          <div><label>4. Vivos a los 30 días</label><input id="lib-vivos" type="number" min="0" max="100" required value="8" /></div>
+          <div><label>Notas / Observaciones</label><input id="lib-notas" type="text" placeholder="Ej. Buena incubación..." /></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;">
+          <button type="submit" class="btn-main">Guardar en Libreta</button>
+        </div>
+      </form>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Pareja / Fecha</th>
+              <th style="text-align:center;">Puestos</th>
+              <th style="text-align:center;">Fértiles</th>
+              <th style="text-align:center;">Nacidos</th>
+              <th style="text-align:center;">Vivos 30d</th>
+              <th>Métricas</th>
+              <th>Estado / Notas</th>
+              <th style="text-align:right;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="libreta-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 5: EVALUACIONES -->
+    <section id="view-evaluaciones" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="section-head">
+        <div>
+          <h2>Evaluaciones de Camada y Gallinas</h2>
+          <p>Registra uniformidad, vigor y desempeño a los 3, 6 y 12 meses.</p>
+        </div>
+      </div>
+
+      <form onsubmit="agregarEvaluacion(event)" class="card" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="form-grid">
+          <div><label>Ave o Lote</label><select id="eval-ave" required></select></div>
+          <div>
+            <label>Etapa</label>
+            <select id="eval-etapa">
+              <option value="3 meses">3 meses (Cría / Emplume)</option>
+              <option value="6 meses">6 meses (Levante)</option>
+              <option value="12 meses">12 meses (Madurez)</option>
+              <option value="Reproductora">Evaluación de Gallina Madre</option>
+            </select>
+          </div>
+          <div>
+            <label>Uniformidad / Tipo</label>
+            <select id="eval-uniformidad">
+              <option value="Parejo / Sobresaliente">Parejo / Sobresaliente</option>
+              <option value="Aceptable">Aceptable</option>
+              <option value="Disparejo / Atípico">Disparejo / Atípico</option>
+            </select>
+          </div>
+          <div>
+            <label>Decisión</label>
+            <select id="eval-decision">
+              <option value="Repetir / Aprobar">Repetir / Aprobar</option>
+              <option value="Abrir sangre">Abrir sangre</option>
+              <option value="En observación">En observación</option>
+              <option value="Descartar">Descartar</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label>Observaciones</label>
+          <input id="eval-notas" type="text" required placeholder="Salud, peso, recuperación, calidad de huevo..." />
+        </div>
+        <div style="display:flex;justify-content:flex-end;">
+          <button type="submit" class="btn-main">Registrar Evaluación</button>
+        </div>
+      </form>
+
+      <div id="evaluaciones-list" class="grid-2"></div>
+    </section>
+  </main>
+
+  <!-- MODAL: RESPALDO JSON -->
+  <div id="modal-backup" class="modal hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Respaldo y Restauración (JSON)</h3>
+        <button class="close-btn" onclick="closeModal('modal-backup')">✕</button>
+      </div>
+      <p style="margin:0;font-size:13px;color:var(--muted);">
+        Genera tu copia de seguridad en cualquier momento para guardarla en iCloud Drive, Archivos o correo.
+      </p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <button class="btn-ok" onclick="exportBackupJSON()">⬇️ Descargar .JSON</button>
+        <label class="btn btn-light" style="display:inline-flex;align-items:center;cursor:pointer;margin:0;">
+          ⬆️ Importar .JSON
+          <input type="file" accept="application/json,.json" onchange="importBackupFile(event)" style="display:none;" />
+        </label>
+        <button class="btn-soft" onclick="copyBackupText()">📋 Copiar JSON</button>
+      </div>
+      <div>
+        <label>Contenido actual del respaldo (puedes pegar uno aquí para restaurar):</label>
+        <textarea id="backup-textarea" rows="10" class="mono" style="font-size:12px;"></textarea>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn-soft" onclick="closeModal('modal-backup')">Cerrar</button>
+        <button class="btn-main" onclick="applyBackupTextarea()">Restaurar desde texto</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ESCANEO SENSOR -->
+  <div id="modal-scan" class="modal hidden">
+    <div class="modal-box" style="max-width:440px;">
+      <div class="modal-head">
+        <h3>Simular Lectura NFC / RFID</h3>
+        <button class="close-btn" onclick="closeModal('modal-scan')">✕</button>
+      </div>
+      <div>
+        <label>Código de Sensor</label>
+        <input id="scan-input" type="text" class="mono" style="text-transform:uppercase;" placeholder="Ej. RFID-001 o NFC-102" />
+      </div>
+      <div id="scan-quick-list" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn-soft" onclick="closeModal('modal-scan')">Cancelar</button>
+        <button class="btn-warn" onclick="ejecutarEscaneo()">Leer Sensor</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FICHA Y ÁRBOL -->
+  <div id="modal-ficha" class="modal hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div id="ficha-header"></div>
+        <button class="close-btn" onclick="closeModal('modal-ficha')">✕</button>
+      </div>
+      <div id="ficha-body" style="display:flex;flex-direction:column;gap:12px;font-size:13px;"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: AGREGAR / EDITAR AVE -->
+  <div id="modal-ave" class="modal hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modal-ave-title">Agregar Nueva Ave</h3>
+        <button class="close-btn" onclick="closeModal('modal-ave')">✕</button>
+      </div>
+      <form onsubmit="guardarAve(event)" style="display:flex;flex-direction:column;gap:12px;">
+        <input type="hidden" id="ave-id" />
+        <div class="form-grid">
+          <div><label>ID Sensor (NFC/RFID) *</label><input id="ave-sensor" type="text" required class="mono" style="text-transform:uppercase;" placeholder="Ej. NFC-301" /></div>
+          <div><label>Nombre / Anillo *</label><input id="ave-nombre" type="text" required placeholder="Ej. Cría 301" /></div>
+          <div>
+            <label>Sexo *</label>
+            <select id="ave-sexo" required>
+              <option value="M">Macho (Gallo / Pollo)</option>
+              <option value="H">Hembra (Gallina / Polla)</option>
+            </select>
+          </div>
+          <div><label>Línea / Familia *</label><input id="ave-linea" type="text" required placeholder="Ej. Kelso / Hatch" /></div>
+          <div><label>Fecha Nacimiento</label><input id="ave-nac" type="date" /></div>
+          <div><label>Peso (gramos)</label><input id="ave-peso" type="number" min="50" max="5000" placeholder="Ej. 2200" /></div>
+          <div><label>Padre</label><select id="ave-padre"></select></div>
+          <div><label>Madre</label><select id="ave-madre"></select></div>
+          <div>
+            <label>Estado</label>
+            <select id="ave-estado">
+              <option value="Activo">Activo / En cría</option>
+              <option value="En levante">En levante</option>
+              <option value="Retirado">Retirado</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label>Notas / Conformación</label>
+          <textarea id="ave-notas" rows="2" placeholder="Observaciones físicas, carácter, salud..."></textarea>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="btn-soft" onclick="closeModal('modal-ave')">Cancelar</button>
+          <button type="submit" class="btn-main">Guardar Ave</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <footer>
+    <div class="footer-inner">
+      <span><strong>GalloGen Control</strong> — Persistencia local (<code>localStorage</code>) + Respaldo JSON.</span>
+      <div style="display:flex;gap:14px;align-items:center;">
+        <button class="link-btn" onclick="openBackupModal()">Exportar / Importar JSON</button>
+        <button class="link-btn link-danger" onclick="resetDemoData()">Restablecer datos de ejemplo</button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const STORAGE_KEY = 'gallogen_control_v1';
+
+    const DEFAULT_DATA = {
+      aves: [
+        { id: 'A01', sensor: 'RFID-001', nombre: 'El Dorado', sexo: 'M', linea: 'Hatch', nacimiento: '2022-02-14', peso: 2350, estado: 'Activo', idPadre: null, idMadre: null, notas: 'Padrote fundador. Excelente estructura ósea y consistencia en hijos.' },
+        { id: 'A02', sensor: 'RFID-002', nombre: 'La Jaspeada', sexo: 'H', linea: 'Hatch', nacimiento: '2022-03-10', peso: 1850, estado: 'Activo', idPadre: null, idMadre: null, notas: 'Gallina base fundadora. Muy serena, pelvis amplia y huevos ovoides firmes.' },
+        { id: 'A03', sensor: 'NFC-101', nombre: 'Oro Negro', sexo: 'M', linea: 'Hatch', nacimiento: '2023-03-18', peso: 2280, estado: 'Activo', idPadre: 'A01', idMadre: 'A02', notas: 'Hijo directo de fundadores.' },
+        { id: 'A04', sensor: 'NFC-102', nombre: 'La Dorada II', sexo: 'H', linea: 'Hatch', nacimiento: '2023-03-18', peso: 1820, estado: 'Activo', idPadre: 'A01', idMadre: 'A02', notas: 'Hermana completa de Oro Negro.' },
+        { id: 'A05', sensor: 'RFID-003', nombre: 'Tornado', sexo: 'M', linea: 'Kelso', nacimiento: '2022-11-05', peso: 2200, estado: 'Activo', idPadre: null, idMadre: null, notas: 'Semental externo (sangre abierta).' },
+        { id: 'A06', sensor: 'NFC-103', nombre: 'Centella', sexo: 'H', linea: 'Hatch-Kelso', nacimiento: '2024-02-11', peso: 1790, estado: 'Activo', idPadre: 'A01', idMadre: 'A08', notas: 'Media hermana de Oro Negro y La Dorada II.' },
+        { id: 'A07', sensor: 'NFC-104', nombre: 'Viento Sur', sexo: 'M', linea: 'Kelso-Hatch', nacimiento: '2024-04-02', peso: 2150, estado: 'Activo', idPadre: 'A05', idMadre: 'A04', notas: 'Cruce abierto F1.' },
+        { id: 'A08', sensor: 'RFID-004', nombre: 'La Pinta', sexo: 'H', linea: 'Kelso', nacimiento: '2022-05-22', peso: 1800, estado: 'Activo', idPadre: null, idMadre: null, notas: 'Gallina externa.' }
+      ],
+      libreta: [
+        { id: 'L1', idGallo: 'A05', idGallina: 'A04', fecha: '2025-01-12', puestos: 10, fertiles: 9, nacidos: 8, vivos: 8, notas: 'Cruce abierto. Excelente vigor al nacer.' },
+        { id: 'L2', idGallo: 'A01', idGallina: 'A04', fecha: '2025-02-04', puestos: 10, fertiles: 6, nacidos: 5, vivos: 4, notas: 'Cruce cerrado (F=25%). Vigilar depresión.' }
+      ],
+      crucesPlaneados: [
+        { id: 'C1', idGallo: 'A05', idGallina: 'A04', f: 0, fecha: '2025-03-10', objetivo: 'Refrescar sangre y subir vigor híbrido.' }
+      ],
+      evaluaciones: [
+        { id: 'E1', idAve: 'A02', etapa: 'Reproductora', uniformidad: 'Parejo / Sobresaliente', decision: 'Repetir / Aprobar', notas: 'Pelvis amplia y huevos ovoides lisos.', fecha: '2025-02-10' }
+      ]
+    };
+
+    let state = loadState();
+    let scanTargetSelectId = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_DATA));
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.aves)) return JSON.parse(JSON.stringify(DEFAULT_DATA));
+        return parsed;
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_DATA));
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function resetDemoData() {
+      state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      saveState();
+      refreshAll();
+      showToast('Datos de ejemplo restablecidos.');
+    }
+
+    function getAveById(id) {
+      return state.aves.find(a => a.id === id) || null;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    // Respaldo JSON
+    function buildBackupPayload() {
+      return {
+        app: 'GalloGen Control',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        data: state
+      };
+    }
+
+    function openBackupModal() {
+      document.getElementById('backup-textarea').value = JSON.stringify(buildBackupPayload(), null, 2);
+      openModal('modal-backup');
+    }
+
+    function exportBackupJSON() {
+      const json = JSON.stringify(buildBackupPayload(), null, 2);
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `gallogen_respaldo_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Respaldo JSON descargado.');
+    }
+
+    function copyBackupText() {
+      const txt = document.getElementById('backup-textarea').value;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast('JSON copiado al portapapeles.'));
+      } else {
+        document.getElementById('backup-textarea').select();
+        document.execCommand('copy');
+        showToast('JSON copiado.');
+      }
+    }
+
+    function applyBackupData(parsed) {
+      const candidate = parsed && parsed.data && Array.isArray(parsed.data.aves) ? parsed.data : parsed;
+      if (!candidate || !Array.isArray(candidate.aves)) {
+        showToast('JSON inválido: falta el arreglo de aves.');
+        return;
+      }
+      state = {
+        aves: candidate.aves,
+        libreta: Array.isArray(candidate.libreta) ? candidate.libreta : [],
+        crucesPlaneados: Array.isArray(candidate.crucesPlaneados) ? candidate.crucesPlaneados : [],
+        evaluaciones: Array.isArray(candidate.evaluaciones) ? candidate.evaluaciones : []
+      };
+      saveState();
+      refreshAll();
+      closeModal('modal-backup');
+      showToast('Respaldo restaurado correctamente.');
+    }
+
+    function applyBackupTextarea() {
+      try {
+        applyBackupData(JSON.parse(document.getElementById('backup-textarea').value));
+      } catch (e) {
+        showToast('Error al leer el JSON pegado.');
+      }
+    }
+
+    function importBackupFile(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          applyBackupData(JSON.parse(reader.result));
+        } catch (err) {
+          showToast('Archivo JSON no válido.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    // Cálculo de Sewall Wright (Coancestría recursiva)
+    function createPedigreeCalculator(aves) {
+      const map = new Map();
+      aves.forEach(a => map.set(a.id, a));
+      const memo = new Map();
+
+      function coancestria(idA, idB, depth = 0) {
+        if (!idA || !idB || depth > 12) return 0;
+        const a = map.get(idA);
+        const b = map.get(idB);
+        if (!a || !b) return 0;
+        const key = idA < idB ? `${idA}|${idB}` : `${idB}|${idA}`;
+        if (memo.has(key)) return memo.get(key);
+        let res = 0;
+        if (idA === idB) {
+          const fA = (a.idPadre && a.idMadre) ? coancestria(a.idPadre, a.idMadre, depth + 1) : 0;
+          res = 0.5 * (1 + fA);
+        } else {
+          const expandA = (a.idPadre || a.idMadre) && (!(b.idPadre || b.idMadre) || (a.nacimiento || '') >= (b.nacimiento || ''));
+          if (expandA) {
+            res = 0.5 * ((a.idPadre ? coancestria(a.idPadre, idB, depth + 1) : 0) + (a.idMadre ? coancestria(a.idMadre, idB, depth + 1) : 0));
+          } else if (b.idPadre || b.idMadre) {
+            res = 0.5 * ((b.idPadre ? coancestria(idA, b.idPadre, depth + 1) : 0) + (b.idMadre ? coancestria(idA, b.idMadre, depth + 1) : 0));
+          }
+        }
+        memo.set(key, res);
+        return res;
+      }
+
+      function getAncestors(id, dist = 0, acc = new Map()) {
+        if (!id || dist > 6) return acc;
+        const ave = map.get(id);
+        if (!ave) return acc;
+        if (!acc.has(id) || acc.get(id) > dist) acc.set(id, dist);
+        if (ave.idPadre) getAncestors(ave.idPadre, dist + 1, acc);
+        if (ave.idMadre) getAncestors(ave.idMadre, dist + 1, acc);
+        return acc;
+      }
+
+      return {
+        calcularF(idG, idH) {
+          if (!idG || !idH) return { pct: 0, eficiencia: 100, comunes: [] };
+          const f = coancestria(idG, idH);
+          const pct = Math.round(f * 10000) / 100;
+          const eficiencia = Math.max(0, Math.round((100 - pct) * 100) / 100);
+          const ancG = getAncestors(idG);
+          const ancH = getAncestors(idH);
+          const comunes = [];
+          ancG.forEach((d1, id) => {
+            if (ancH.has(id)) {
+              const ave = map.get(id);
+              if (ave) comunes.push({ ave, dist: d1 + ancH.get(id) });
+            }
+          });
+          comunes.sort((x, y) => x.dist - y.dist);
+          return { pct, eficiencia, comunes };
+        }
+      };
+    }
+
+    function getEficienciaBadge(ef) {
+      if (ef >= 93.75) return { cls: 'b-ok', scoreCls: 'score-ok', label: 'VERDE • Alta recomendación' };
+      if (ef >= 87.5) return { cls: 'b-warn', scoreCls: 'score-warn', label: 'AMARILLO • Precaución moderada' };
+      return { cls: 'b-bad', scoreCls: 'score-bad', label: 'ROJO • Cruce cerrado (auditar)' };
+    }
+
+    function switchTab(tab) {
+      ['inicio', 'padron', 'simulador', 'libreta', 'evaluaciones'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+      if (tab === 'simulador') calcularSimulacion();
+    }
+
+    function renderInicio() {
+      const total = state.aves.length;
+      const gallos = state.aves.filter(a => a.sexo === 'M' && a.estado === 'Activo').length;
+      const gallinas = state.aves.filter(a => a.sexo === 'H' && a.estado === 'Activo').length;
+      let sumP = 0, sumF = 0, sumN = 0;
+      state.libreta.forEach(r => { sumP += r.puestos; sumF += r.fertiles; sumN += r.nacidos; });
+      const promFert = sumP ? Math.round((sumF / sumP) * 100) : 0;
+      const promNac = sumP ? Math.round((sumN / sumP) * 100) : 0;
+
+      document.getElementById('kpi-container').innerHTML = `
+        <div class="card"><p class="kpi-label">Total de Aves</p><p class="kpi-val">${total}</p><p class="kpi-sub">Con sensor NFC/RFID</p></div>
+        <div class="card"><p class="kpi-label">Gallos Activos</p><p class="kpi-val">${gallos}</p><p class="kpi-sub">En cría / padrotes</p></div>
+        <div class="card"><p class="kpi-label">Gallinas en Cría</p><p class="kpi-val">${gallinas}</p><p class="kpi-sub">Reproductoras activas</p></div>
+        <div class="card"><p class="kpi-label">Fertilidad / Eclosión</p><p class="kpi-val" style="color:${promFert < 65 ? '#dc2626' : '#059669'};">${promFert}%</p><p class="kpi-sub">${promNac}% nacidos sobre puestos</p></div>
+      `;
+
+      const crucesDiv = document.getElementById('inicio-cruces-list');
+      crucesDiv.innerHTML = state.crucesPlaneados.length
+        ? state.crucesPlaneados.slice(-4).reverse().map(c => {
+            const g = getAveById(c.idGallo), h = getAveById(c.idGallina);
+            const ef = Math.max(0, Math.round((100 - (c.f || 0)) * 100) / 100);
+            const b = getEficienciaBadge(ef);
+            return `<div class="list-item">
+              <div><strong>${g ? g.nombre : c.idGallo} × ${h ? h.nombre : c.idGallina}</strong><div style="font-size:11px;color:var(--muted);">${c.objetivo || ''}</div></div>
+              <span class="badge ${b.cls}">${ef}% Rec.</span>
+            </div>`;
+          }).join('')
+        : `<p style="font-size:13px;color:var(--muted);margin:0;">Aún no hay planeaciones guardadas.</p>`;
+
+      const alertas = state.libreta.filter(r => (r.puestos ? (r.fertiles / r.puestos) * 100 : 0) < 65 || (r.puestos ? (r.nacidos / r.puestos) * 100 : 0) < 65);
+      const alertasDiv = document.getElementById('inicio-alertas-list');
+      alertasDiv.innerHTML = alertas.length
+        ? alertas.map(r => {
+            const g = getAveById(r.idGallo), h = getAveById(r.idGallina);
+            const pf = Math.round((r.fertiles / r.puestos) * 100);
+            const pn = Math.round((r.nacidos / r.puestos) * 100);
+            return `<div class="list-item" style="background:#fef2f2;border-color:#fecaca;color:#991b1b;flex-direction:column;align-items:flex-start;gap:2px;">
+              <strong>⚠️ ${g ? g.nombre : r.idGallo} × ${h ? h.nombre : r.idGallina} (${r.fecha})</strong>
+              <span style="font-size:12px;">Fertilidad: ${pf}% • Nacidos: ${pn}% — Vigilar depresión o manejo.</span>
+            </div>`;
+          }).join('')
+        : `<div class="list-item" style="background:var(--ok-bg);border-color:var(--ok-border);color:var(--ok);">✅ Todos los lotes mantienen fertilidad y eclosión saludables (≥ 65%).</div>`;
+    }
+
+    function populateLineasFilter() {
+      const sel = document.getElementById('filter-linea');
+      const cur = sel.value;
+      const lineas = [...new Set(state.aves.map(a => a.linea))].sort();
+      sel.innerHTML = `<option value="">Todas las líneas</option>` + lineas.map(l => `<option value="${l}">${l}</option>`).join('');
+      sel.value = cur;
+    }
+
+    function renderPadron() {
+      populateLineasFilter();
+      const q = document.getElementById('filter-search').value.trim().toLowerCase();
+      const sexo = document.getElementById('filter-sexo').value;
+      const linea = document.getElementById('filter-linea').value;
+      const estado = document.getElementById('filter-estado').value;
+
+      const list = state.aves.filter(a =>
+        (!sexo || a.sexo === sexo) &&
+        (!linea || a.linea === linea) &&
+        (!estado || a.estado === estado) &&
+        (!q || `${a.nombre} ${a.sensor} ${a.linea} ${a.id}`.toLowerCase().includes(q))
+      );
+
+      const grid = document.getElementById('padron-grid');
+      if (!list.length) {
+        grid.innerHTML = `<div class="card" style="grid-column:1/-1;text-align:center;color:var(--muted);">No se encontraron aves con esos filtros.</div>`;
+        return;
+      }
+      grid.innerHTML = list.map(a => {
+        const p = getAveById(a.idPadre), m = getAveById(a.idMadre);
+        return `<div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <span class="badge b-gray mono">${a.sensor}</span>
+              <span class="badge ${a.sexo === 'M' ? 'b-gray' : 'b-warn'}">${a.sexo === 'M' ? '♂ Gallo' : '♀ Gallina'}</span>
+            </div>
+            <h3 style="margin:8px 0 4px;font-size:16px;">${a.nombre}</h3>
+            <p style="margin:0;font-size:12px;color:#475569;">Línea: <strong>${a.linea}</strong> • Peso: <strong>${a.peso ? a.peso + ' g' : 'N/D'}</strong></p>
+            <p style="margin:4px 0 0;font-size:12px;color:#64748b;">P: <strong>${p ? p.nombre : 'Fundador'}</strong> • M: <strong>${m ? m.nombre : 'Fundadora'}</strong></p>
+          </div>
+          <div style="display:flex;gap:6px;padding-top:8px;border-top:1px solid var(--line-soft);">
+            <button class="btn-light btn-sm" style="flex:1;" onclick="openFicha('${a.id}')">Ficha / Árbol</button>
+            <button class="btn-soft btn-sm" onclick="openAveModal('${a.id}')">Editar</button>
+            <button class="btn-danger btn-sm" onclick="eliminarAve('${a.id}')" title="Eliminar">🗑️</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function populateSelects() {
+      const m = state.aves.filter(a => a.sexo === 'M');
+      const h = state.aves.filter(a => a.sexo === 'H');
+      const optsM = m.map(a => `<option value="${a.id}">${a.nombre} (${a.sensor}) — ${a.linea}</option>`).join('');
+      const optsH = h.map(a => `<option value="${a.id}">${a.nombre} (${a.sensor}) — ${a.linea}</option>`).join('');
+      ['sim-gallo', 'lib-gallo'].forEach(id => {
+        const el = document.getElementById(id);
+        const prev = el.value;
+        el.innerHTML = optsM;
+        if (prev && m.some(a => a.id === prev)) el.value = prev;
+      });
+      ['sim-gallina', 'lib-gallina'].forEach(id => {
+        const el = document.getElementById(id);
+        const prev = el.value;
+        el.innerHTML = optsH;
+        if (prev && h.some(a => a.id === prev)) el.value = prev;
+      });
+      document.getElementById('eval-ave').innerHTML = state.aves.map(a => `<option value="${a.id}">${a.nombre} (${a.sensor})</option>`).join('');
+    }
+
+    function setQuickPair(idM, idH) {
+      document.getElementById('sim-gallo').value = idM;
+      document.getElementById('sim-gallina').value = idH;
+      calcularSimulacion();
+    }
+
+    function calcularSimulacion() {
+      const idG = document.getElementById('sim-gallo').value;
+      const idH = document.getElementById('sim-gallina').value;
+      const g = getAveById(idG), h = getAveById(idH);
+      const card = document.getElementById('sim-resultado-card');
+      if (!g || !h) {
+        card.innerHTML = `<p style="margin:0;color:var(--muted);">Selecciona un gallo y una gallina.</p>`;
+        return;
+      }
+      const { pct, eficiencia, comunes } = createPedigreeCalculator(state.aves).calcularF(idG, idH);
+      const b = getEficienciaBadge(eficiencia);
+      let consejo = eficiencia === 100
+        ? 'No comparten ancestros en tu registro. Cruce abierto ideal para aportar vigor híbrido y fertilidad.'
+        : eficiencia >= 93.75
+          ? 'Parentesco suave. Conserva rasgos de familia con bajo riesgo de pérdida de vigor.'
+          : eficiencia >= 87.5
+            ? 'Consanguinidad moderada. Audita fertilidad y eclosión en la Libreta de 4 Números.'
+            : 'Cruce cerrado de alto porcentaje. Úsalo solo en camada pequeña de prueba con aves probadas.';
+
+      const comunesHtml = comunes.length
+        ? comunes.map(c => `<span class="badge b-gray" style="margin-right:4px;margin-top:4px;">${c.ave.nombre} (${c.ave.sensor})</span>`).join('')
+        : `<span style="font-size:12px;color:var(--muted);">Sin ancestros comunes en el registro.</span>`;
+
+      card.innerHTML = `
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--line-soft);">
+          <div>
+            <p style="margin:0;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;">Eficiencia / Recomendación de Cruce</p>
+            <div class="big-score ${b.scoreCls}">${eficiencia}%</div>
+            <p style="margin:0;font-size:12px;color:var(--muted);">Referencia técnica: Consanguinidad F = ${pct}%</p>
+          </div>
+          <span class="badge ${b.cls}" style="font-size:12px;padding:6px 12px;">${b.label}</span>
+        </div>
+        <div style="margin-top:12px;font-size:13px;display:flex;flex-direction:column;gap:8px;">
+          <div><strong>Pareja:</strong> ${g.nombre} (${g.linea}) × ${h.nombre} (${h.linea})</div>
+          <div><strong>Interpretación:</strong> ${consejo}</div>
+          <div><strong>Ancestros comunes:</strong><div style="margin-top:2px;">${comunesHtml}</div></div>
+        </div>
+      `;
+      renderPlaneacionesList();
+    }
+
+    function guardarPlaneacionCruce() {
+      const idGallo = document.getElementById('sim-gallo').value;
+      const idGallina = document.getElementById('sim-gallina').value;
+      const { pct } = createPedigreeCalculator(state.aves).calcularF(idGallo, idGallina);
+      state.crucesPlaneados.push({
+        id: 'C' + Date.now(),
+        idGallo, idGallina, f: pct,
+        fecha: new Date().toISOString().slice(0, 10),
+        objetivo: document.getElementById('sim-objetivo').value.trim() || 'Cruce planeado desde simulador'
+      });
+      saveState();
+      document.getElementById('sim-objetivo').value = '';
+      renderPlaneacionesList();
+      renderInicio();
+      showToast('Planeación guardada.');
+    }
+
+    function renderPlaneacionesList() {
+      const div = document.getElementById('sim-planeaciones-list');
+      div.innerHTML = state.crucesPlaneados.length
+        ? state.crucesPlaneados.slice().reverse().map(c => {
+            const g = getAveById(c.idGallo), h = getAveById(c.idGallina);
+            const ef = Math.max(0, Math.round((100 - (c.f || 0)) * 100) / 100);
+            const b = getEficienciaBadge(ef);
+            return `<div class="list-item">
+              <div><strong>${g ? g.nombre : c.idGallo} × ${h ? h.nombre : c.idGallina}</strong><div style="font-size:11px;color:var(--muted);">${c.fecha} • ${c.objetivo}</div></div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span class="badge ${b.cls}">${ef}% Rec.</span>
+                <button class="btn-danger btn-sm" onclick="eliminarPlaneacion('${c.id}')">🗑️</button>
+              </div>
+            </div>`;
+          }).join('')
+        : `<p style="font-size:13px;color:var(--muted);margin:0;">Sin planeaciones guardadas aún.</p>`;
+    }
+
+    function eliminarPlaneacion(id) {
+      state.crucesPlaneados = state.crucesPlaneados.filter(c => c.id !== id);
+      saveState();
+      renderPlaneacionesList();
+      renderInicio();
+    }
+
+    function agregarRegistroLibreta(e) {
+      e.preventDefault();
+      state.libreta.unshift({
+        id: 'L' + Date.now(),
+        idGallo: document.getElementById('lib-gallo').value,
+        idGallina: document.getElementById('lib-gallina').value,
+        fecha: document.getElementById('lib-fecha').value,
+        puestos: parseInt(document.getElementById('lib-puestos').value, 10),
+        fertiles: parseInt(document.getElementById('lib-fertiles').value, 10),
+        nacidos: parseInt(document.getElementById('lib-nacidos').value, 10),
+        vivos: parseInt(document.getElementById('lib-vivos').value, 10),
+        notas: document.getElementById('lib-notas').value.trim()
+      });
+      saveState();
+      document.getElementById('lib-notas').value = '';
+      renderLibreta();
+      renderInicio();
+      showToast('Registro guardado en Libreta.');
+    }
+
+    function renderLibreta() {
+      const tbody = document.getElementById('libreta-tbody');
+      if (!state.libreta.length) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px;">No hay registros aún.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = state.libreta.map(r => {
+        const g = getAveById(r.idGallo), h = getAveById(r.idGallina);
+        const pf = r.puestos ? Math.round((r.fertiles / r.puestos) * 100) : 0;
+        const pe = r.fertiles ? Math.round((r.nacidos / r.fertiles) * 100) : 0;
+        const ps = r.nacidos ? Math.round((r.vivos / r.nacidos) * 100) : 0;
+        const alerta = pf < 65 || pe < 65;
+        return `<tr class="${alerta ? 'alert-row' : ''}">
+          <td><strong>${g ? g.nombre : r.idGallo} × ${h ? h.nombre : r.idGallina}</strong><div style="font-size:11px;color:var(--muted);">${r.fecha}</div></td>
+          <td style="text-align:center;font-weight:700;">${r.puestos}</td>
+          <td style="text-align:center;font-weight:700;">${r.fertiles}</td>
+          <td style="text-align:center;font-weight:700;">${r.nacidos}</td>
+          <td style="text-align:center;font-weight:700;">${r.vivos}</td>
+          <td style="font-size:12px;">Fert: <strong>${pf}%</strong><br>Ecl: <strong>${pe}%</strong> • Sup: <strong>${ps}%</strong></td>
+          <td style="font-size:12px;">${alerta ? '<span class="badge b-bad">⚠️ Revisar</span><br>' : ''}${r.notas || '—'}</td>
+          <td style="text-align:right;white-space:nowrap;">
+            <button class="btn-ok btn-sm" onclick="openAveFromCamada('${r.id}')">+ Cría</button>
+            <button class="btn-danger btn-sm" onclick="eliminarRegistroLibreta('${r.id}')">🗑️</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function openAveFromCamada(libId) {
+      const r = state.libreta.find(x => x.id === libId);
+      if (!r) return;
+      const g = getAveById(r.idGallo), h = getAveById(r.idGallina);
+      openAveModal(null);
+      document.getElementById('modal-ave-title').textContent = 'Registrar Cría (Padres Autorrellenados)';
+      document.getElementById('ave-padre').value = r.idGallo || '';
+      document.getElementById('ave-madre').value = r.idGallina || '';
+      document.getElementById('ave-nac').value = r.fecha || '';
+      document.getElementById('ave-estado').value = 'En levante';
+      const l1 = g && g.linea ? g.linea.trim() : '';
+      const l2 = h && h.linea ? h.linea.trim() : '';
+      document.getElementById('ave-linea').value = (l1 && l2 && l1 !== l2) ? `${l1}-${l2}` : (l1 || l2 || '');
+      document.getElementById('ave-notas').value = `Nacida de camada ${r.fecha} (${g ? g.nombre : ''} × ${h ? h.nombre : ''})`;
+    }
+
+    function eliminarRegistroLibreta(id) {
+      state.libreta = state.libreta.filter(r => r.id !== id);
+      saveState();
+      renderLibreta();
+      renderInicio();
+    }
+
+    function agregarEvaluacion(e) {
+      e.preventDefault();
+      state.evaluaciones.unshift({
+        id: 'E' + Date.now(),
+        idAve: document.getElementById('eval-ave').value,
+        etapa: document.getElementById('eval-etapa').value,
+        uniformidad: document.getElementById('eval-uniformidad').value,
+        decision: document.getElementById('eval-decision').value,
+        notas: document.getElementById('eval-notas').value.trim(),
+        fecha: new Date().toISOString().slice(0, 10)
+      });
+      saveState();
+      document.getElementById('eval-notas').value = '';
+      renderEvaluaciones();
+      showToast('Evaluación registrada.');
+    }
+
+    function renderEvaluaciones() {
+      const div = document.getElementById('evaluaciones-list');
+      div.innerHTML = state.evaluaciones.length
+        ? state.evaluaciones.map(ev => {
+            const ave = getAveById(ev.idAve);
+            const cls = ev.decision.includes('Repetir') ? 'b-ok' : ev.decision.includes('Descartar') ? 'b-bad' : 'b-warn';
+            return `<div class="card" style="display:flex;flex-direction:column;gap:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <strong>${ave ? ave.nombre : ev.idAve} (${ev.etapa})</strong>
+                <span class="badge ${cls}">${ev.decision}</span>
+              </div>
+              <div style="font-size:12px;color:var(--muted);">${ev.fecha} • Uniformidad: ${ev.uniformidad}</div>
+              <div style="font-size:13px;">${ev.notas}</div>
+              <div style="text-align:right;"><button class="link-btn link-danger" onclick="eliminarEvaluacion('${ev.id}')">Eliminar</button></div>
+            </div>`;
+          }).join('')
+        : `<p style="font-size:13px;color:var(--muted);margin:0;">Aún no hay evaluaciones registradas.</p>`;
+    }
+
+    function eliminarEvaluacion(id) {
+      state.evaluaciones = state.evaluaciones.filter(e => e.id !== id);
+      saveState();
+      renderEvaluaciones();
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function openScanModal(targetSelectId = null) {
+      scanTargetSelectId = targetSelectId;
+      document.getElementById('scan-input').value = '';
+      document.getElementById('scan-quick-list').innerHTML = state.aves.map(a =>
+        `<button class="list-item" style="width:100%;text-align:left;cursor:pointer;" onclick="procesarSensor('${a.sensor}')">
+          <span><strong>${a.nombre}</strong> (${a.sexo === 'M' ? '♂' : '♀'} ${a.linea})</span>
+          <span class="badge b-warn mono">${a.sensor}</span>
+        </button>`
+      ).join('');
+      openModal('modal-scan');
+    }
+
+    function ejecutarEscaneo() {
+      const code = document.getElementById('scan-input').value.trim().toUpperCase();
+      if (!code) return showToast('Ingresa o selecciona un código.');
+      procesarSensor(code);
+    }
+
+    function procesarSensor(code) {
+      const ave = state.aves.find(a => a.sensor.toUpperCase() === code.toUpperCase());
+      if (!ave) return showToast(`Sensor "${code}" no encontrado.`);
+      closeModal('modal-scan');
+      if (scanTargetSelectId) {
+        if ((scanTargetSelectId === 'sim-gallo' && ave.sexo !== 'M') || (scanTargetSelectId === 'sim-gallina' && ave.sexo !== 'H')) {
+          showToast(`El sensor corresponde a ${ave.sexo === 'M' ? 'un macho' : 'una hembra'}.`);
+        } else {
+          document.getElementById(scanTargetSelectId).value = ave.id;
+          calcularSimulacion();
+          showToast(`Sensor leído: ${ave.nombre}`);
+        }
+        scanTargetSelectId = null;
+      } else {
+        openFicha(ave.id);
+      }
+    }
+
+    function openFicha(id) {
+      const a = getAveById(id);
+      if (!a) return;
+      const p = getAveById(a.idPadre), m = getAveById(a.idMadre);
+      const ap = p ? getAveById(p.idPadre) : null, am = p ? getAveById(p.idMadre) : null;
+      const bp = m ? getAveById(m.idPadre) : null, bm = m ? getAveById(m.idMadre) : null;
+      document.getElementById('ficha-header').innerHTML = `<span class="badge b-warn mono">${a.sensor}</span><h3 style="margin:6px 0 2px;">${a.nombre}</h3><div style="font-size:12px;color:var(--muted);">${a.sexo === 'M' ? '♂ Gallo' : '♀ Gallina'} • ${a.linea} • ${a.estado}</div>`;
+      document.getElementById('ficha-body').innerHTML = `
+        <div class="card" style="background:#f8fafc;">
+          <div><strong>Nacimiento:</strong> ${a.nacimiento || 'N/D'} • <strong>Peso:</strong> ${a.peso ? a.peso + ' g' : 'N/D'}</div>
+          <div style="margin-top:6px;"><strong>Notas:</strong> ${a.notas || 'Sin observaciones.'}</div>
+        </div>
+        <div class="grid-2">
+          <div class="card" style="background:#eff6ff;border-color:#bfdbfe;">
+            <strong>♂ Padre: ${p ? p.nombre : 'Fundador externo'}</strong>
+            <div style="font-size:12px;margin-top:6px;">Abuelo pat.: <strong>${ap ? ap.nombre : 'N/D'}</strong></div>
+            <div style="font-size:12px;">Abuela pat.: <strong>${am ? am.nombre : 'N/D'}</strong></div>
+          </div>
+          <div class="card" style="background:#fff1f2;border-color:#fecdd3;">
+            <strong>♀ Madre: ${m ? m.nombre : 'Fundadora externa'}</strong>
+            <div style="font-size:12px;margin-top:6px;">Abuelo mat.: <strong>${bp ? bp.nombre : 'N/D'}</strong></div>
+            <div style="font-size:12px;">Abuela mat.: <strong>${bm ? bm.nombre : 'N/D'}</strong></div>
+          </div>
+        </div>
+      `;
+      openModal('modal-ficha');
+    }
+
+    function openAveModal(editId = null) {
+      const pSel = document.getElementById('ave-padre');
+      const mSel = document.getElementById('ave-madre');
+      pSel.innerHTML = `<option value="">-- Fundador externo --</option>` + state.aves.filter(x => x.sexo === 'M' && x.id !== editId).map(x => `<option value="${x.id}">${x.nombre} (${x.sensor})</option>`).join('');
+      mSel.innerHTML = `<option value="">-- Fundadora externa --</option>` + state.aves.filter(x => x.sexo === 'H' && x.id !== editId).map(x => `<option value="${x.id}">${x.nombre} (${x.sensor})</option>`).join('');
+      if (editId) {
+        const a = getAveById(editId);
+        document.getElementById('modal-ave-title').textContent = 'Editar Ave';
+        document.getElementById('ave-id').value = a.id;
+        document.getElementById('ave-sensor').value = a.sensor;
+        document.getElementById('ave-nombre').value = a.nombre;
+        document.getElementById('ave-sexo').value = a.sexo;
+        document.getElementById('ave-linea').value = a.linea;
+        document.getElementById('ave-nac').value = a.nacimiento || '';
+        document.getElementById('ave-peso').value = a.peso || '';
+        document.getElementById('ave-padre').value = a.idPadre || '';
+        document.getElementById('ave-madre').value = a.idMadre || '';
+        document.getElementById('ave-estado').value = a.estado;
+        document.getElementById('ave-notas').value = a.notas || '';
+      } else {
+        document.getElementById('modal-ave-title').textContent = 'Agregar Nueva Ave';
+        document.getElementById('ave-id').value = '';
+        ['ave-sensor', 'ave-nombre', 'ave-linea', 'ave-nac', 'ave-peso', 'ave-notas'].forEach(i => document.getElementById(i).value = '');
+        document.getElementById('ave-sexo').value = 'M';
+        document.getElementById('ave-padre').value = '';
+        document.getElementById('ave-madre').value = '';
+        document.getElementById('ave-estado').value = 'Activo';
+      }
+      openModal('modal-ave');
+    }
+
+    function guardarAve(e) {
+      e.preventDefault();
+      const id = document.getElementById('ave-id').value;
+      const obj = {
+        id: id || ('A' + Date.now()),
+        sensor: document.getElementById('ave-sensor').value.trim().toUpperCase(),
+        nombre: document.getElementById('ave-nombre').value.trim(),
+        sexo: document.getElementById('ave-sexo').value,
+        linea: document.getElementById('ave-linea').value.trim(),
+        nacimiento: document.getElementById('ave-nac').value || null,
+        peso: parseInt(document.getElementById('ave-peso').value, 10) || null,
+        idPadre: document.getElementById('ave-padre').value || null,
+        idMadre: document.getElementById('ave-madre').value || null,
+        estado: document.getElementById('ave-estado').value,
+        notas: document.getElementById('ave-notas').value.trim()
+      };
+      if (id) {
+        const idx = state.aves.findIndex(x => x.id === id);
+        if (idx >= 0) state.aves[idx] = obj;
+      } else {
+        state.aves.push(obj);
+      }
+      saveState();
+      closeModal('modal-ave');
+      refreshAll();
+      showToast(id ? 'Ave actualizada.' : 'Nueva ave agregada.');
+    }
+
+    function eliminarAve(id) {
+      state.aves = state.aves.filter(a => a.id !== id);
+      saveState();
+      refreshAll();
+      showToast('Ave eliminada.');
+    }
+
+    function refreshAll() {
+      populateSelects();
+      renderInicio();
+      renderPadron();
+      calcularSimulacion();
+      renderLibreta();
+      renderEvaluaciones();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('lib-fecha').value = new Date().toISOString().slice(0, 10);
+      refreshAll();
+    });
+  </script>
+</body>
+</html>

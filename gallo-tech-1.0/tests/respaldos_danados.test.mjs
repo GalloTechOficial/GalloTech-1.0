@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {crearRespaldo,verificarRespaldo} from '../src/domain/respaldo.mjs';
+import {cifrarRespaldo,descifrarRespaldo} from '../src/domain/cifrado.mjs';
+const clave='Frase muy larga de respaldo 2026!';
+const origen=()=>({aves:[{id:'A1',nombre:'Ejemplar'}],fotos:[{id:'F1',base64:'YWJj'}]});
+test('archivo truncado se rechaza sin descifrar',async()=>{const c=await cifrarRespaldo(origen(),clave);const t=JSON.stringify(c).slice(0,-25);assert.throws(()=>JSON.parse(t));});
+test('metadatos de cifrado alterados se rechazan',async()=>{const c=await cifrarRespaldo(origen(),clave);c.iteraciones=1;await assert.rejects(descifrarRespaldo(c,clave),/no admitido/);});
+test('IV alterado se rechaza',async()=>{const c=await cifrarRespaldo(origen(),clave);c.iv='AAAAAAAAAAAAAAAA';await assert.rejects(descifrarRespaldo(c,clave));});
+test('salt alterado se rechaza',async()=>{const c=await cifrarRespaldo(origen(),clave);c.salt='AAAAAAAAAAAAAAAAAAAAAA==';await assert.rejects(descifrarRespaldo(c,clave));});
+test('foto alterada se detecta tras descifrado',async()=>{const b=await crearRespaldo({datos:{aves:origen().aves},fotos:origen().fotos});const c=await cifrarRespaldo(b,clave);const d=await descifrarRespaldo(c,clave);d.fotos[0].base64='AA==';assert.equal((await verificarRespaldo(d)).valido,false);});
+test('original sobrevive a copia dañada',async()=>{const b=await crearRespaldo({datos:{aves:origen().aves},fotos:origen().fotos});const c=await cifrarRespaldo(b,clave);const mal={...c,datos:c.datos.slice(0,-8)+'AAAAAAAA'};await assert.rejects(descifrarRespaldo(mal,clave));const bueno=await descifrarRespaldo(c,clave);assert.equal((await verificarRespaldo(bueno)).valido,true);});

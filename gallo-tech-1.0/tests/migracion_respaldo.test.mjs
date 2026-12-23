@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {prepararMigracion} from '../src/domain/migracion.mjs';import {crearRespaldo,verificarRespaldo,planRestauracion} from '../src/domain/respaldo.mjs';
+const original={data:{aves:[{id:'A1',sensor:'RFID-1',nombre:'Padre',sexo:'M',linea:'L'},{id:'A2',sensor:'RFID-2',nombre:'Madre',sexo:'H',linea:'L'},{id:'A3',sensor:'NFC-3',nombre:'Cría',sexo:'H',linea:'L',idPadre:'A1',idMadre:'A2'}],libreta:[{id:'L1',idGallo:'A1',idGallina:'A2',fecha:'2026-01-01',puestos:10,fertiles:9,nacidos:8,vivos:7}],crucesPlaneados:[],evaluaciones:[]}};
+let i=0;const migrate=x=>prepararMigracion(x,{uuid:()=>`nuevo-${++i}`,ahora:'2026-01-01'});
+test('migración preserva referencias',()=>{i=0;const r=migrate(original);assert.equal(r.apto,true);assert.equal(r.resumen.aves,3);assert.equal(r.aves[2].idPadre,r.aves[0].id);assert.equal(r.camadas[0].galloId,r.aves[0].id);});
+test('rechaza sensores duplicados',()=>{i=0;const x=structuredClone(original);x.data.aves[1].sensor='RFID-1';assert.equal(migrate(x).apto,false);});
+test('rechaza camada inconsistente',()=>{i=0;const x=structuredClone(original);x.data.libreta[0].nacidos=11;assert.equal(migrate(x).apto,false);});
+test('rechaza documento sin aves',()=>assert.throws(()=>migrate({data:{}})));
+test('respaldo válido con foto',async()=>{const b=await crearRespaldo({datos:{aves:[{id:'A'}]},fotos:[{id:'F',base64:'YWJj'}],fecha:'2026-01-01'});assert.equal((await verificarRespaldo(b)).valido,true);assert.equal((await planRestauracion(b,1)).requiereConfirmacion,true);});
+test('detecta modificación de respaldo',async()=>{const b=await crearRespaldo({datos:{aves:[{id:'A'}]}});b.datos.aves[0].id='B';assert.equal((await verificarRespaldo(b)).valido,false);});
+test('detecta fotografía modificada',async()=>{const b=await crearRespaldo({datos:{aves:[]},fotos:[{base64:'YWJj'}]});b.fotos[0].base64='AAAA';assert.equal((await verificarRespaldo(b)).valido,false);});
+test('rechaza formato desconocido',async()=>assert.equal((await verificarRespaldo({version:9})).valido,false));
